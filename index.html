@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام محلي</title>
+<style>
+body { font-family: Arial; direction: rtl; padding: 10px; background:#f5f5f5;}
+.box { border:2px dashed #aaa; padding:10px; margin:10px 0; background:#fff; border-radius:10px;}
+.item { padding:8px; background:#e3e3e3; margin:5px 0; border-radius:6px;}
+</style>
+</head>
+
+<body>
+
+<h2>📱 نظام بدون إنترنت</h2>
+
+<h3>📦 الأصناف</h3>
+<input id="productInput">
+<button onclick="addProduct()">إضافة</button>
+<div id="products" class="box"></div>
+
+<h3>🏢 الموردين</h3>
+<input id="supplierInput">
+<button onclick="addSupplier()">إضافة</button>
+<div id="suppliers"></div>
+
+<h3>👤 العملاء</h3>
+<input id="customerInput">
+<button onclick="addCustomer()">إضافة</button>
+<div id="customers"></div>
+
+<h3>📊 العمليات</h3>
+<div id="operations" class="box"></div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("appData")) || {
+  products: [],
+  suppliers: [],
+  customers: [],
+  operations: []
+};
+
+function save() {
+  localStorage.setItem("appData", JSON.stringify(data));
+}
+
+function addProduct() {
+  let name = productInput.value;
+  if (!name) return;
+  data.products.push(name);
+  productInput.value="";
+  save(); render();
+}
+
+function addSupplier() {
+  let name = supplierInput.value;
+  if (!name) return;
+  data.suppliers.push(name);
+  supplierInput.value="";
+  save(); render();
+}
+
+function addCustomer() {
+  let name = customerInput.value;
+  if (!name) return;
+  data.customers.push(name);
+  customerInput.value="";
+  save(); render();
+}
+
+function render() {
+  products.innerHTML="";
+  suppliers.innerHTML="";
+  customers.innerHTML="";
+  operations.innerHTML="";
+
+  data.products.forEach(p=>{
+    let d=document.createElement("div");
+    d.className="item";
+    d.draggable=true;
+    d.innerText=p;
+    d.ondragstart=e=>e.dataTransfer.setData("text",p);
+    products.appendChild(d);
+  });
+
+  data.suppliers.forEach(s=>{
+    let total = data.operations.filter(o=>o.type=="مورد" && o.name==s)
+      .reduce((a,b)=>a+Number(b.price),0);
+
+    let d=document.createElement("div");
+    d.className="box";
+    d.innerHTML=`<b>${s}</b> | مديونية: ${total}`;
+    d.ondrop=e=>drop(e,"مورد",s);
+    d.ondragover=e=>e.preventDefault();
+    suppliers.appendChild(d);
+  });
+
+  data.customers.forEach(c=>{
+    let total = data.operations.filter(o=>o.type=="عميل" && o.name==c)
+      .reduce((a,b)=>a+Number(b.price),0);
+
+    let d=document.createElement("div");
+    d.className="box";
+    d.innerHTML=`<b>${c}</b> | مستحق: ${total}`;
+    d.ondrop=e=>drop(e,"عميل",c);
+    d.ondragover=e=>e.preventDefault();
+    customers.appendChild(d);
+  });
+
+  data.operations.forEach((o,i)=>{
+    let d=document.createElement("div");
+    d.innerHTML=`${o.type} - ${o.name} | ${o.product} | ${o.price}
+    <button onclick="pay(${i})">✔</button>`;
+    operations.appendChild(d);
+  });
+}
+
+function drop(e,type,name){
+  e.preventDefault();
+  let product=e.dataTransfer.getData("text");
+  let price=prompt("السعر:");
+  if(!price)return;
+
+  data.operations.push({type,name,product,price});
+  save(); render();
+}
+
+function pay(i){
+  data.operations.splice(i,1);
+  save(); render();
+}
+
+render();
+</script>
+
+</body>
+</html>
